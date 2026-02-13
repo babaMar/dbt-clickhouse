@@ -18,7 +18,8 @@ from dbt_common.exceptions import DbtConfigError, DbtDatabaseError
 
 LW_DELETE_SETTING = 'allow_experimental_lightweight_delete'
 ND_MUTATION_SETTING = 'allow_nondeterministic_mutations'
-DEDUP_WINDOW_SETTING = 'replicated_deduplication_window'
+REPLICATED_DEDUP_WINDOW_SETTING = 'replicated_deduplication_window'
+NON_REPLICATED_DEDUP_WINDOW_SETTING = 'non_replicated_deduplication_window'
 DEDUP_WINDOW_SETTING_SUPPORTED_MATERIALIZATION = [
     "table",
     "incremental",
@@ -113,7 +114,10 @@ class ChClientWrapper(ABC):
             and compare_versions(self._server_version(), '22.7.1.2484') >= 0
         ):
             for materialization in DEDUP_WINDOW_SETTING_SUPPORTED_MATERIALIZATION:
-                self._model_settings[materialization][DEDUP_WINDOW_SETTING] = '0'
+                if credentials.database_engine in ('Shared', 'Replicated'):
+                    self._model_settings[materialization][REPLICATED_DEDUP_WINDOW_SETTING] = '0'
+                else:
+                    self._model_settings[materialization][NON_REPLICATED_DEDUP_WINDOW_SETTING] = '0'
 
     @abstractmethod
     def query(self, sql: str, **kwargs):
